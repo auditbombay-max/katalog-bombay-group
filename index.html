@@ -86,13 +86,6 @@ h1 em{font-style:italic;font-weight:500;background:linear-gradient(100deg,var(--
 .cat .idx{position:absolute;top:10px;right:12px;font:500 12px/1 var(--font-body);letter-spacing:.1em;opacity:.8}
 .cat[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:3px}
 .cat[aria-pressed="true"] .t small::before{content:"● ";color:#f1d894}
-.cat.add{border:1.5px dashed var(--accent);color:var(--accent);display:grid;place-items:center;align-content:center;gap:6px;text-align:center;padding:12px;font-weight:600}
-.cat.add span{font:500 40px/1 var(--font-display)}
-.katbox{border-top:1px solid var(--line);margin-top:14px;padding-top:14px;scroll-margin-top:16px}
-.katbox h2{margin-bottom:4px}
-.katbox input{flex:1;min-width:180px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
-.katlist{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.katlist button{color:var(--danger)}
 /* search bar */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-block:1px solid var(--line);padding-block:14px;margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
@@ -212,13 +205,6 @@ label.f input,label.f select{background:var(--bg);border:1px solid var(--line);b
     <div class="pend" id="pend"></div>
     <div class="row" style="margin-top:12px"><button class="btn primary" id="saveAll" hidden>Simpan semua</button></div>
     <div class="msg" id="addMsg" role="status"></div>
-    <div class="katbox" id="katbox">
-      <h2>Tambah kategori</h2>
-      <p>Tulis nama kategori yang belum ada, lalu klik Tambah. Kategori buatan sendiri bisa dihapus selama belum berisi foto.</p>
-      <form class="row" id="katForm"><input id="katName" maxlength="30" placeholder="contoh: Karpet" aria-label="Nama kategori baru" autocomplete="off"><button class="btn primary" type="submit">Tambah</button></form>
-      <div class="katlist" id="katList"></div>
-      <div class="msg" id="katMsg" role="status"></div>
-    </div>
     <div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px;align-items:center"><button class="btn" id="exportBtn">Simpan sebagai file baru</button><span style="color:var(--muted);font-size:13px;flex:1;min-width:220px">Membuat file HTML baru berisi semua foto, supaya bisa dikirim ke tim atau jadi cadangan.</span></div>
   </section>
 </div>
@@ -294,7 +280,6 @@ label.f input,label.f select{background:var(--bg);border:1px solid var(--line);b
 (function(){
 var $=function(s){return document.querySelector(s)};
 var CATS=["Wallpaper","Gorden Jadi","Blackout","Vitras","Lokal","Aksesoris","Bed Cover","Selimut","Sprei","Handuk","Keset","Taplak"];
-var BASE_CATS=CATS.slice();
 var PAGE=12;
 var SW={hijau:"#3f8a4a",biru:"#4a86b8",merah:"#c0272d",ungu:"#7a3f9d",abu:"#9aa3a8",hitam:"#222",maroon:"#7d1f3a",coklat:"#9a5b34",krem:"#e3d6b8",emas:"#c9a45c"};
 var SEED=JSON.parse(document.getElementById("seed").textContent);
@@ -304,13 +289,9 @@ function norm(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").t
 function toast(t,undo,ms){var el=$("#toast");el.textContent=t;if(undo){var b=document.createElement("button");b.className="tb";b.type="button";b.textContent=undo.label;b.onclick=function(){el.hidden=true;undo.fn()};el.appendChild(b)}el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},ms||3200)}
 function swatch(w){var c=SW[norm(w)];return c?'<span class="sw" style="background:'+c+'"></span>':""}
 function sortItems(a){a.sort(function(x,y){return (x.seri+" "+x.kode).localeCompare(y.seri+" "+y.kode,"id",{numeric:true})})}
-function katOpts(sel){return CATS.map(function(c){return '<option'+(c===sel?" selected":"")+'>'+esc(c)+'</option>'}).join("")}
+function katOpts(sel){return CATS.map(function(c){return '<option'+(c===sel?" selected":"")+'>'+c+'</option>'}).join("")}
 function toUrl(d){try{var p=d.split(","),mime=p[0].match(/:(.*?);/)[1],bin=atob(p[1]),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:mime}))}catch(e){return d}}
-function findCat(n){var k=String(n).toLowerCase();return CATS.filter(function(c){return c.toLowerCase()===k})[0]}
-function cleanCat(n){return String(n==null?"":n).replace(/\s+/g," ").trim()}
-function addCat(n){n=cleanCat(n);if(n&&!findCat(n))CATS.push(n);return findCat(n)}
-function customCats(){return CATS.filter(function(c){return BASE_CATS.indexOf(c)<0})}
-function prep(it){if(it.kategori==="Vitras Lokal")it.kategori="Vitras";it.kategori=addCat(it.kategori)||"Blackout";if(!it.u)it.u=toUrl(it.src);return it}
+function prep(it){if(it.kategori==="Vitras Lokal")it.kategori="Vitras";if(!it.kategori||CATS.indexOf(it.kategori)<0)it.kategori="Blackout";if(!it.u)it.u=toUrl(it.src);return it}
 function nameOf(seri,kode,kat){return ((kat==="Blackout"?"BO ":"")+seri+" "+kode).replace(/\s+/g," ").trim()}
 function plain(){return items.map(function(it){return{id:it.id,nama:it.nama,kategori:it.kategori,seri:it.seri,kode:it.kode,warna:it.warna,src:it.src}})}
 
@@ -318,7 +299,7 @@ function plain(){return items.map(function(it){return{id:it.id,nama:it.nama,kate
 function idb(){return new Promise(function(res,rej){var r=indexedDB.open("bombay-katalog",1);r.onupgradeneeded=function(){r.result.createObjectStore("s")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
 function loadState(){return idb().then(function(db){return new Promise(function(res){var q=db.transaction("s").objectStore("s").get("state");q.onsuccess=function(){res(q.result||null)};q.onerror=function(){res(null)}})}).catch(function(){return null})}
 function saveState(){
-  return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction("s","readwrite");t.objectStore("s").put({base:SEED.id,items:plain(),cats:customCats()},"state");t.oncomplete=res;t.onerror=function(){rej(t.error)}})}).catch(function(){
+  return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction("s","readwrite");t.objectStore("s").put({base:SEED.id,items:plain()},"state");t.oncomplete=res;t.onerror=function(){rej(t.error)}})}).catch(function(){
     if(!warned){warned=true;toast("Browser tidak bisa menyimpan otomatis. Klik “Simpan sebagai file baru” agar perubahan tidak hilang.")}
   });
 }
@@ -335,9 +316,7 @@ function renderCats(){
     var list=items.filter(function(x){return x.kategori===c}),rep=list[0];
     h+='<button class="cat '+(rep?"has":"blank")+'" data-k="'+esc(c)+'" aria-pressed="'+(f.kat===c?"true":"false")+'">'+(rep?'<img src="'+rep.u+'" alt="">':"")+'<span class="idx">'+(i<9?"0":"")+(i+1)+'</span><span class="t"><b>'+esc(c)+'</b><small>'+(list.length?list.length+" foto":"Belum ada foto")+'</small></span></button>';
   });
-  h+='<button class="cat add" data-new="1"><span aria-hidden="true">+</span>Tambah kategori</button>';
   $("#cats").innerHTML=h;
-  $("#katList").innerHTML=customCats().filter(function(c){return !items.some(function(x){return x.kategori===c})}).map(function(c){return '<button class="chip" type="button" data-del="'+esc(c)+'" aria-label="Hapus kategori '+esc(c)+'">'+esc(c)+' ✕</button>'}).join("");
 }
 function pageList(n,c){var s={1:1};s[n]=1;for(var i=c-1;i<=c+1;i++)if(i>1&&i<n)s[i]=1;var a=Object.keys(s).map(Number).sort(function(x,y){return x-y}),out=[],p=0;a.forEach(function(x){if(p&&x-p>1)out.push("…");out.push(x);p=x});return out}
 function renderPager(n){
@@ -382,7 +361,7 @@ function render(){
 function toGrid(){var r=$("#grid").getBoundingClientRect();window.scrollTo({top:window.scrollY+r.top-150,behavior:"smooth"})}
 
 /* kategori, halaman */
-$("#cats").addEventListener("click",function(e){var b=e.target.closest(".cat");if(!b)return;if(b.dataset.new){openPanel();$("#katbox").scrollIntoView({block:"start"});$("#katName").focus({preventScroll:true});return}f.kat=b.dataset.k;f.seri="";f.warna="";f.page=1;render();toGrid()});
+$("#cats").addEventListener("click",function(e){var b=e.target.closest(".cat");if(!b)return;f.kat=b.dataset.k;f.seri="";f.warna="";f.page=1;render();toGrid()});
 $("#pager").addEventListener("click",function(e){var b=e.target.closest("[data-p]");if(!b||b.disabled)return;f.page=+b.dataset.p;render();toGrid()});
 $("#grid").addEventListener("click",function(e){
   if(e.target.closest("[data-add]")){openPanel();return}
@@ -440,22 +419,7 @@ function chipClick(key){return function(e){var b=e.target.closest(".chip");if(!b
 $("#seriChips").addEventListener("click",chipClick("seri"));$("#warnaChips").addEventListener("click",chipClick("warna"));
 
 /* kelola */
-function openPanel(){var p=$("#panel");p.hidden=false;$("#manageBtn").textContent="Tutup pengelola";window.scrollTo({top:0,behavior:"instant"})}
-function katSay(t,err){var m=$("#katMsg");m.textContent=t;m.className=err?"msg err":"msg"}
-$("#katForm").addEventListener("submit",function(e){
-  e.preventDefault();var n=cleanCat($("#katName").value);
-  if(!n)return katSay("Isi dulu nama kategorinya.",true);
-  if(findCat(n)||n.toLowerCase()==="semua produk")return katSay("Kategori “"+(findCat(n)||n)+"” sudah ada.",true);
-  addCat(n);$("#katName").value="";render();renderPend();saveState();
-  katSay("Kategori “"+n+"” ditambahkan. Sekarang bisa dipilih saat menambah atau mengedit foto.");
-});
-$("#katList").addEventListener("click",function(e){
-  var b=e.target.closest("[data-del]");if(!b)return;var n=b.dataset.del;
-  CATS.splice(CATS.indexOf(n),1);
-  if(f.kat===n)f.kat="";
-  pend.forEach(function(p){if(p.kategori===n)p.kategori="Blackout"});
-  render();renderPend();saveState();katSay("Kategori “"+n+"” dihapus.");
-});
+function openPanel(){var p=$("#panel");p.hidden=false;$("#manageBtn").textContent="Tutup pengelola";window.scrollTo({top:0,behavior:"smooth"})}
 $("#manageBtn").onclick=function(){var p=$("#panel");if(p.hidden)openPanel();else{p.hidden=true;this.textContent="Kelola katalog"}};
 function guess(name){return name.replace(/\.[a-z0-9]+$/i,"").replace(/[_]+/g," ").replace(/^bo[ .]+/i,"").trim()}
 function shrink(file){
@@ -506,23 +470,21 @@ $("#del").onclick=function(){
 /* simpan sebagai file HTML baru yang membawa semua foto */
 $("#exportBtn").onclick=function(){
   var clone=document.documentElement.cloneNode(true);
-  ["#grid","#fan","#seriChips","#warnaChips","#pend","#cats","#track","#pager","#count","#katList","#katMsg","#addMsg"].forEach(function(s){var el=clone.querySelector(s);if(el)el.innerHTML=""});
+  ["#grid","#fan","#seriChips","#warnaChips","#pend","#cats","#track","#pager","#count"].forEach(function(s){var el=clone.querySelector(s);if(el)el.innerHTML=""});
   clone.querySelector("#lb").setAttribute("hidden","");
   clone.querySelector("#panel").setAttribute("hidden","");
   clone.querySelector("#toast").setAttribute("hidden","");
   clone.querySelector("#manageBtn").textContent="Kelola katalog";
   clone.querySelector("#lbImg").removeAttribute("src");
   clone.querySelector("#q").removeAttribute("value");
-  clone.querySelector("#katName").removeAttribute("value");
   clone.querySelector("body").removeAttribute("style");
-  clone.querySelector("#seed").textContent=JSON.stringify({id:"v"+Date.now(),items:plain(),cats:customCats()}).replace(/</g,"\\u003c");
+  clone.querySelector("#seed").textContent=JSON.stringify({id:"v"+Date.now(),items:plain()}).replace(/</g,"\\u003c");
   var html="<!doctype html>\n"+clone.outerHTML;
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="katalog-bombay-group.html";document.body.appendChild(a);a.click();a.remove();
   toast("File baru tersimpan di folder Unduhan");
 };
 
 /* mulai: pakai data tersimpan di browser (termasuk foto tambahan dari versi lama) */
-(SEED.cats||[]).forEach(addCat);
 items.forEach(prep);render();
 loadState().then(function(s){
   if(s&&Array.isArray(s.items)){
@@ -533,8 +495,6 @@ loadState().then(function(s){
       var edited=s.items.filter(function(x){return seedIds[x.id]});
       items=items.map(function(x){var e=edited.filter(function(y){return y.id===x.id})[0];return e?Object.assign({},x,e):x}).concat(extra);
     }
-    if(s.base===SEED.id)CATS=BASE_CATS.slice();
-    (s.cats||[]).forEach(addCat);
     items.forEach(prep);bandDone=false;$("#track").innerHTML="";$("#fan").innerHTML="";render();
   }
 });
